@@ -211,7 +211,27 @@ int main() {
         ball.posX += ball.velocityX * deltaTime;
         ball.posY += ball.velocityY * deltaTime;
 
+        // Wall collisions (Left/Right/Top)
+        if (ball.posX > 0.95f || ball.posX < -0.95f) ball.velocityX = -ball.velocityX;
+        if (ball.posY > 0.95f) ball.velocityY = -ball.velocityY;
 
+        // Paddle collision
+        if (checkCollision(ball, paddle)) {
+            ball.velocityY = -ball.velocityY;
+            // Optional twist based on where it hit the paddle:
+            float hitFactor = (ball.posX - paddle.posX) / (paddle.scaleX * 0.25f);
+            ball.velocityX = hitFactor * 2.0f;
+        }
+
+        // Brick collisions
+        for (auto& brick : bricks) {
+            if (brick.destroyed) continue;
+            if (checkCollision(ball, brick)) {
+                brick.destroyed = true;
+                ball.velocityY = -ball.velocityY;
+                break; // Stop checking after hitting one brick per frame
+            }
+        }
 
         // Adjust for window resizing dynamically
         int width = 0, height = 0;
