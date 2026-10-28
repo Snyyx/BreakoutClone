@@ -1,39 +1,46 @@
-# OpenGL Starter
+# Breakout Clone
 
-A small C++17 / OpenGL 3.3 core project: a cyan square on a dark background.
-Resize the window freely; the square keeps its proportions. Escape quits.
+A C++17 / OpenGL 3.3 project, currently displaying a movable cyan paddle.
+Use **A/D** or **Left/Right** to move and **Escape** to quit.
+The source is in `src/main.cpp`; the executable is named `OpenGLStarter.exe`.
 
-## Run on this machine
+## Build and run on Windows
 
-The Debug build is already prepared. From PowerShell in this folder:
+From PowerShell in this folder:
 
 ```powershell
-cmake --build build
-.\build\OpenGLStarter.exe
+.\run.ps1
 ```
 
-You can also open this folder as a CMake project in CLion or Visual Studio.
+This configures CMake, builds the project, and launches it. To build only:
 
-## Start coding
+```powershell
+.\build.ps1
+```
 
-Everything you edit initially is in `src/main.cpp`:
+Both scripts accept `-Configuration Release` (the default is Debug). They resolve
+paths relative to the scripts, so they also work when called from another folder.
+They recreate CMake's cache on every configuration to discard paths left over
+after moving the project. Build outputs remain in `build/`.
 
-- **UPDATE** in the main loop is where game logic goes. `deltaTime` is elapsed seconds, capped at 0.1 after pauses.
-- **DRAW** is where rendering goes.
-- `vertices` controls the square's shape and size.
-- `fragmentSource` controls its color; `vertexSource` positions it.
-- Query input with `glfwGetKey(window, GLFW_KEY_W)` (or other GLFW keys).
+The scripts require CMake 3.24+ and a C/C++ compiler. On this machine they use
+MinGW GCC from PATH and `tmp/tools/ninja.exe`. Keep that Ninja executable unless
+you install Ninja on PATH. If MinGW/Ninja are unavailable, CMake uses its default
+generator (normally Visual Studio on Windows, which requires its C++ tools).
 
-The square uses two indexed triangles, a VAO/VBO/EBO, and small embedded shaders.
-Shaders are embedded so the executable runs from any working directory.
-Window creation, function loading, VSync, resize handling, shader error reporting,
-and shutdown are already wired up.
+If PowerShell blocks local scripts, use this invocation for the current run:
 
-## Fresh build elsewhere
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
 
-Install CMake 3.20+ and a C/C++ compiler. The graphics driver must support
-OpenGL 3.3. GLFW and generated GLAD sources are bundled; no package manager,
-Python, or network access is needed to build.
+After building, you can also launch `build/OpenGLStarter.exe` directly.
+
+## Manual build / other platforms
+
+CMake 3.20+ is sufficient for manual builds. Always configure a **new build
+directory** after moving the project; an existing CMake cache contains absolute
+paths to its original location.
 
 For Visual Studio on Windows:
 
@@ -43,26 +50,22 @@ cmake --build build-vs --config Debug
 .\build-vs\Debug\OpenGLStarter.exe
 ```
 
-For Ninja or Make on Linux/macOS:
+For Linux/macOS:
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
-./build/OpenGLStarter
+cmake -S . -B build-native -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-native
+./build-native/OpenGLStarter
 ```
 
-Linux also requires the development packages for GLFW's X11/Wayland backends
-(see the [GLFW build guide](https://www.glfw.org/docs/3.4/compile.html)).
-macOS requires the Xcode command-line tools.
+The graphics driver must support OpenGL 3.3. GLFW and generated GLAD sources
+are bundled, so building needs no package downloads. Linux additionally needs
+development packages for GLFW's X11/Wayland backends; macOS needs Xcode
+command-line tools. Shaders are embedded, so no runtime assets need copying.
 
-For a hidden GPU rendering check, run the executable with `--smoke-test`.
-It checks the rendered center/background pixels and OpenGL errors, then exits.
+You can also open this folder as a CMake project in CLion or Visual Studio.
 
 ## Dependencies
 
-- [GLFW 3.4](https://www.glfw.org/docs/3.4/quick.html): window, context, input. License: `vendor/glfw/LICENSE.md`.
-- [GLAD 0.1.36](https://github.com/Dav1dde/glad/tree/v0.1.36): generated OpenGL 3.3 core loader, no extensions. License: `vendor/glad/LICENSE` and generated file headers.
-
-`tmp/` contains ignored setup downloads and the local Ninja executable used by
-this machine's build. Keep `tmp/tools/ninja.exe` while using the existing build
-directory. Other machines can use their own CMake generator/build tool.
+- GLFW 3.4: window, context, and input. License: `vendor/glfw/LICENSE.md`.
+- GLAD 0.1.36: OpenGL 3.3 core loader. License: `vendor/glad/LICENSE` and generated headers.
