@@ -55,6 +55,47 @@ GLuint createProgram() {
     return program;
 }
 
+// Game Objects structs
+struct Paddle {
+    float posX = 0.0f;
+    float posY = -0.75f;
+    float scaleX = 1.0f;
+    float scaleY = 0.1f;
+    float moveSpeed = 2.5f;
+};
+
+struct Brick {
+    float posX, posY;
+    float scaleX, scaleY;
+    bool destroyed = false;
+};
+
+struct Ball {
+    float posX = 0.0f;
+    float posY = 0.0f;
+    float scaleX = 0.05f;
+    float scaleY = 0.05f;
+    float velocityX = 1.0f;
+    float velocityY = 1.5f;
+};
+
+// AABB Collision function
+template <typename T1, typename T2>
+bool checkCollision(const T1& a, const T2& b) {
+    float aHalfW = 0.25f * a.scaleX;
+    float aHalfH = 0.25f * a.scaleY;
+    float bHalfW = 0.25f * b.scaleX;
+    float bHalfH = 0.25f * b.scaleY;
+
+    bool collisionX = a.posX + aHalfW >= b.posX - bHalfW &&
+                      b.posX + bHalfW >= a.posX - aHalfW;
+
+    bool collisionY = a.posY + aHalfH >= b.posY - bHalfH &&
+                      b.posY + bHalfH >= a.posY - aHalfH;
+
+    return collisionX && collisionY;
+}
+
 
 int main() {
     // Initialize GLFW and Window
@@ -116,20 +157,7 @@ int main() {
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), nullptr);
     glEnableVertexAttribArray(0);
 
-    // Game Objects structs
-    struct Paddle {
-        float posX = 0.0f;
-        float posY = -0.75f;
-        float scaleX = 1.0f;
-        float scaleY = 0.1f;
-        float moveSpeed = 2.5f;
-    };
 
-    struct Brick {
-        float posX, posY;
-        float scaleX, scaleY;
-        bool destroyed = false;
-    };
 
     // The paddle
     Paddle paddle;
@@ -147,6 +175,9 @@ int main() {
             });
         }
     } 
+
+    // The ball
+    Ball ball;
 
     // Game variables
     float previousFrame = static_cast<float>(glfwGetTime());
@@ -175,7 +206,12 @@ int main() {
         
         processInput(window); // updates de paddle position based on input.
 
-        // Collision logic will go here.
+        // Collision and physics logic
+        // Move the ball
+        ball.posX += ball.velocityX * deltaTime;
+        ball.posY += ball.velocityY * deltaTime;
+
+
 
         // Adjust for window resizing dynamically
         int width = 0, height = 0;
@@ -203,6 +239,11 @@ int main() {
             glUniform2f(scaleLocation, brick.scaleX, brick.scaleY);
             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
         }
+
+        // Draw the ball
+        glUniform2f(offsetLocation, ball.posX, ball.posY);
+        glUniform2f(scaleLocation, ball.scaleX, ball.scaleY);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
 
         glfwSwapBuffers(window);
     }
