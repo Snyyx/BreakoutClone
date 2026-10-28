@@ -115,29 +115,40 @@ int main() {
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), nullptr);
     glEnableVertexAttribArray(0);
 
-    // 5. Game and Movement State Variables
-    float posX = 0.0f;
-    float posY = -0.75f;
-    float scaleX = 1.0f;
-    float scaleY = 0.1f;
+    // 5. Game Objects structs
+    struct Paddle {
+        float posX = 0.0f;
+        float posY = -0.75f;
+        float scaleX = 1.0f;
+        float scaleY = 0.1f;
+        float moveSpeed = 2.5f;
+    };
 
-    float moveSpeed = 2.5f;
+    struct Brick {
+        float posX, posY;
+        float scaleX, slaceY;
+        bool destroyed = false;
+    };
 
+    // Actual game objects
+    Paddle paddle;
+
+    // Game variables
     float previousFrame = static_cast<float>(glfwGetTime());
     float deltaTime = 0.0f;
 
-    // 6. Input Processing Lambda Function
+    // 6. Input Processing Function
     auto processInput = [&](GLFWwindow* win) {
         float currentFrame = static_cast<float>(glfwGetTime());
         deltaTime = currentFrame - previousFrame;
         previousFrame = currentFrame;
 
-        float distance = moveSpeed * deltaTime;
+        float paddleDistance = paddle.moveSpeed * deltaTime;
 
         //if (glfwGetKey(win, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_UP) == GLFW_PRESS)    posY += distance;
         //if (glfwGetKey(win, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_DOWN) == GLFW_PRESS)  posY -= distance;
-        if (glfwGetKey(win, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_LEFT) == GLFW_PRESS)  posX -= distance;
-        if (glfwGetKey(win, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_RIGHT) == GLFW_PRESS) posX += distance;
+        if (glfwGetKey(win, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_LEFT) == GLFW_PRESS)  paddle.posX -= paddleDistance;
+        if (glfwGetKey(win, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_RIGHT) == GLFW_PRESS) paddle.posX += paddleDistance;
     };
 
     // 7. Main Core Game Loop
@@ -158,10 +169,10 @@ int main() {
         glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         
-        // Draw the moving square
+        // Draw the paddle
         glUseProgram(program);
-        glUniform2f(offsetLocation, posX, posY);
-        glUniform2f(scaleLocation, scaleX, scaleY);
+        glUniform2f(offsetLocation, paddle.posX, paddle.posY);
+        glUniform2f(scaleLocation, paddle.scaleX, paddle.scaleY);
 
         glBindVertexArray(vao);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
