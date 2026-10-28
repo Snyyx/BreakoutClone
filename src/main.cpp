@@ -57,7 +57,7 @@ GLuint createProgram() {
 
 
 int main() {
-    // 1. Initialize GLFW and Window
+    // Initialize GLFW and Window
     if (!glfwInit()) return -1;
 
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -74,7 +74,7 @@ int main() {
     }
     glfwMakeContextCurrent(window);
 
-    // 2. Load OpenGL Functions via GLAD
+    // Load OpenGL Functions via GLAD
     if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress))) {
         std::cerr << "Failed to load OpenGL functions.\n";
         glfwDestroyWindow(window);
@@ -83,12 +83,12 @@ int main() {
     }
     glfwSwapInterval(1); // Enable VSync
 
-    // 3. Compile Shaders and Get Uniform Location
+    // Compile Shaders and Get Uniform Location
     const GLuint program = createProgram();
     const GLint offsetLocation = glGetUniformLocation(program, "offset");
     const GLint scaleLocation = glGetUniformLocation(program, "scale");
 
-    // 4. Geometry Setup (A static quad centered at 0,0)
+    // Geometry Setup (A static quad centered at 0,0)
     const float vertices[] = {
         -0.25f, -0.25f, // Bottom Left
          0.25f, -0.25f, // Bottom Right
@@ -116,7 +116,7 @@ int main() {
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), nullptr);
     glEnableVertexAttribArray(0);
 
-    // 5. Game Objects structs
+    // Game Objects structs
     struct Paddle {
         float posX = 0.0f;
         float posY = -0.75f;
@@ -136,11 +136,11 @@ int main() {
 
     // The bricks
     std::vector<Brick> bricks;
-    for (int x = -2; x <= 2; x++){
-        for (int y = 0; y < 2; y++){
+    for (int x = -4; x <= 4; x++){
+        for (int y = 0; y < 3; y++){
             bricks.push_back({
-                x * 0.35f,          // posX
-                0.6f + (y * 0.15f), // posY
+                x * 0.17f,          // posX
+                0.6f + (y * 0.1f), // posY
                 0.3f,               // scaleX
                 0.12f,              // scaleY
                 false               // destroyed
@@ -152,7 +152,7 @@ int main() {
     float previousFrame = static_cast<float>(glfwGetTime());
     float deltaTime = 0.0f;
 
-    // 6. Input Processing Function
+    // Input Processing Function
     auto processInput = [&](GLFWwindow* win) {
         float currentFrame = static_cast<float>(glfwGetTime());
         deltaTime = currentFrame - previousFrame;
@@ -166,7 +166,7 @@ int main() {
         if (glfwGetKey(win, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_RIGHT) == GLFW_PRESS) paddle.posX += paddleDistance;
     };
 
-    // 7. Main Core Game Loop
+    // Main Core Game Loop
     while (!glfwWindowShouldClose(window)) {
         glfwPollEvents();
 
@@ -207,7 +207,7 @@ int main() {
         glfwSwapBuffers(window);
     }
 
-    // 8. Proper Resource Cleanup
+    // Cleanup
     glDeleteVertexArrays(1, &vao);
     glDeleteBuffers(1, &vbo);
     glDeleteBuffers(1, &ebo);
