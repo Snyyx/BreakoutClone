@@ -1,6 +1,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
+#include <vector>
 
 // Vertex shader using 2D positions and an offset vector
 constexpr const char* vertexSource = R"(
@@ -130,8 +131,22 @@ int main() {
         bool destroyed = false;
     };
 
-    // Actual game objects
+    // The paddle
     Paddle paddle;
+
+    // The bricks
+    std::vector<Brick> bricks;
+    for (int x = -2; x <= 2; x++){
+        for (int y = 0; y < 2; y++){
+            bricks.push_back({
+                x * 0.35f,          // posX
+                0.6f + (y * 0.15f), // posY
+                0.3f,               // scaleX
+                0.12f,              // scaleY
+                false               // destroyed
+            });
+        }
+    } 
 
     // Game variables
     float previousFrame = static_cast<float>(glfwGetTime());
