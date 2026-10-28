@@ -127,7 +127,7 @@ int main() {
 
     struct Brick {
         float posX, posY;
-        float scaleX, slaceY;
+        float scaleX, scaleY;
         bool destroyed = false;
     };
 
@@ -173,7 +173,9 @@ int main() {
         if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
             glfwSetWindowShouldClose(window, GLFW_TRUE);
         
-        processInput(window);
+        processInput(window); // updates de paddle position based on input.
+
+        // Collision logic will go here.
 
         // Adjust for window resizing dynamically
         int width = 0, height = 0;
@@ -184,13 +186,23 @@ int main() {
         glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         
-        // Draw the paddle
+        // Activate shader, and bind the VAO ONCE for everything
         glUseProgram(program);
+        glBindVertexArray(vao);
+
+        // Draw the paddle
         glUniform2f(offsetLocation, paddle.posX, paddle.posY);
         glUniform2f(scaleLocation, paddle.scaleX, paddle.scaleY);
-
-        glBindVertexArray(vao);
         glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+
+        // Draw the bricks
+        for (const auto& brick: bricks) {
+            if (brick.destroyed) continue; // Skip the broken bricks
+
+            glUniform2f(offsetLocation, brick.posX, brick.posY);
+            glUniform2f(scaleLocation, brick.scaleX, brick.scaleY);
+            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+        }
 
         glfwSwapBuffers(window);
     }
