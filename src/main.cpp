@@ -1,0 +1,181 @@
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+#include <iostream>
+
+// Vertex shader using 2D positions and an offset vector
+constexpr const char* vertexSource = R"(
+#version 330 core
+layout (location = 0) in vec2 position;
+uniform vec2 offset;
+uniform vec2 scale;
+void main() {
+    vec2 scaledPosition = position * scale;
+    gl_Position = vec4(scaledPosition.x + offset.x, scaledPosition.y + offset.y, 0.0, 1.0);
+}
+)";
+
+// Fragment shader for the bright cyan color
+constexpr const char* fragmentSource = R"(
+#version 330 core
+out vec4 color;
+void main() {
+    color = vec4(0.2, 0.75, 0.95, 1.0);
+}
+)";
+
+// Simple helper to compile a shader and check for errors
+GLuint compileShader(GLenum type, const char* source) {
+    const GLuint shader = glCreateShader(type);
+    glShaderSource(shader, 1, &source, nullptr);
+    glCompileShader(shader);
+
+    GLint success = 0;
+    glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
+    if (!success) {
+        char log[512]{};
+        glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
+        std::cerr << "Shader compilation failed: " << log << '\n';
+    }
+    return shader;
+}
+
+// Links vertex and fragment shaders into a usable shader program
+GLuint createProgram() {
+    const GLuint vertex = compileShader(GL_VERTEX_SHADER, vertexSource);
+    const GLuint fragment = compileShader(GL_FRAGMENT_SHADER, fragmentSource);
+
+    const GLuint program = glCreateProgram();
+    glAttachShader(program, vertex);
+    glAttachShader(program, fragment);
+    glLinkProgram(program);
+
+    glDeleteShader(vertex);
+    glDeleteShader(fragment);
+    return program;
+}
+
+
+int main() {
+    // 1. Initialize GLFW and Window
+    if (!glfwInit()) return -1;
+
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+#ifdef __APPLE__
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+#endif
+
+    GLFWwindow* window = glfwCreateWindow(960, 640, "2D Game Engine", nullptr, nullptr);
+    if (!window) {
+        glfwTerminate();
+        return -1;
+    }
+    glfwMakeContextCurrent(window);
+
+    // 2. Load OpenGL Functions via GLAD
+    if (!gladLoadGLLoader(reinterpret_cast<GLADloadproc>(glfwGetProcAddress))) {
+        std::cerr << "Failed to load OpenGL functions.\n";
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+    glfwSwapInterval(1); // Enable VSync
+
+    // 3. Compile Shaders and Get Uniform Location
+    const GLuint program = createProgram();
+    const GLint offsetLocation = glGetUniformLocation(program, "offset");
+    const GLint scaleLocation = glGetUniformLocation(program, "scale");
+
+    // 4. Geometry Setup (A static quad centered at 0,0)
+    const float vertices[] = {
+        -0.25f, -0.25f, // Bottom Left
+         0.25f, -0.25f, // Bottom Right
+         0.25f,  0.25f, // Top Right
+        -0.25f,  0.25f  // Top Left
+    };
+    const unsigned int indices[] = {
+        0, 1, 2, // First Triangle
+        2, 3, 0  // Second Triangle
+    };
+
+    GLuint vao = 0, vbo = 0, ebo = 0;
+    glGenVertexArrays(1, &vao);
+    glGenBuffers(1, &vbo);
+    glGenBuffers(1, &ebo);
+
+    glBindVertexArray(vao);
+
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
+    glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), nullptr);
+    glEnableVertexAttribArray(0);
+
+    // 5. Game and Movement State Variables
+    float posX = 0.0f;
+    float posY = -0.75f;
+    float scaleX = 1.0f;
+    float scaleY = 0.1f;
+
+    float moveSpeed = 2.5f;
+
+    float previousFrame = static_cast<float>(glfwGetTime());
+    float deltaTime = 0.0f;
+
+    // 6. Input Processing Lambda Function
+    auto processInput = [&](GLFWwindow* win) {
+        float currentFrame = static_cast<float>(glfwGetTime());
+        deltaTime = currentFrame - previousFrame;
+        previousFrame = currentFrame;
+
+        float distance = moveSpeed * deltaTime;
+
+        //if (glfwGetKey(win, GLFW_KEY_W) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_UP) == GLFW_PRESS)    posY += distance;
+        //if (glfwGetKey(win, GLFW_KEY_S) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_DOWN) == GLFW_PRESS)  posY -= distance;
+        if (glfwGetKey(win, GLFW_KEY_A) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_LEFT) == GLFW_PRESS)  posX -= distance;
+        if (glfwGetKey(win, GLFW_KEY_D) == GLFW_PRESS || glfwGetKey(win, GLFW_KEY_RIGHT) == GLFW_PRESS) posX += distance;
+    };
+
+    // 7. Main Core Game Loop
+    while (!glfwWindowShouldClose(window)) {
+        glfwPollEvents();
+
+        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+            glfwSetWindowShouldClose(window, GLFW_TRUE);
+        
+        processInput(window);
+
+        // Adjust for window resizing dynamically
+        int width = 0, height = 0;
+        glfwGetFramebufferSize(window, &width, &height);
+        glViewport(0, 0, width, height);
+
+        // Clear with a clean dark background color
+        glClearColor(0.06f, 0.08f, 0.12f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+        
+        // Draw the moving square
+        glUseProgram(program);
+        glUniform2f(offsetLocation, posX, posY);
+        glUniform2f(scaleLocation, scaleX, scaleY);
+
+        glBindVertexArray(vao);
+        glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, nullptr);
+
+        glfwSwapBuffers(window);
+    }
+
+    // 8. Proper Resource Cleanup
+    glDeleteVertexArrays(1, &vao);
+    glDeleteBuffers(1, &vbo);
+    glDeleteBuffers(1, &ebo);
+    glDeleteProgram(program);
+    glfwDestroyWindow(window);
+    glfwTerminate();
+
+    return 0;
+}
